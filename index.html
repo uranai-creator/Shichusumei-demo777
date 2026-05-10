@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1a1410">
+<title>四柱推命ツール ─ 無料デモ体験</title>
+<style>
+:root{
+  --ink:#1a1410;--paper:#faf6ef;--paper2:#f3ede2;
+  --gold:#b8912a;--gold-l:#d4a843;--gold-ll:#f0d070;--gold-dim:#5a4418;
+  --border:#d4c4a0;--muted:#8a7a5a;--text:#2a2018;
+  --ki:#2d7a2d;--hi:#8b2020;--ts:#7a6010;--ka:#4a6080;--mi:#1a4880;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--paper);color:var(--text);font-family:'Hiragino Mincho ProN','Yu Mincho',serif;min-height:100vh;}
+
+/* ローディング */
+.ld-overlay{position:fixed;inset:0;background:rgba(26,20,16,0.95);z-index:3000;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity 0.3s;}
+.ld-overlay.show{opacity:1;pointer-events:all;}
+.ld-ring{width:70px;height:70px;position:relative;margin-bottom:20px;}
+.ld-ring::before,.ld-ring::after{content:'';position:absolute;inset:0;border:2px solid transparent;border-top-color:var(--gold);border-radius:50%;}
+.ld-ring::before{animation:spin 1s linear infinite;}
+.ld-ring::after{inset:10px;border-top-color:var(--gold-ll);animation:spin 0.7s linear infinite reverse;}
+.ld-kanji{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:24px;color:var(--gold-ll);}
+.ld-text{color:var(--gold-ll);font-size:13px;letter-spacing:0.3em;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* ヒーロー */
+.hero{background:linear-gradient(160deg,#0e0c1a 0%,#1e1638 50%,#0e0c1a 100%);padding:36px 18px 28px;text-align:center;border-bottom:3px solid var(--gold);position:relative;overflow:hidden;}
+.hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 80% 60% at 50% 0%,rgba(201,168,76,0.15) 0%,transparent 70%);pointer-events:none;}
+.demo-badge{display:inline-block;background:rgba(201,168,76,0.15);border:1px solid var(--gold);color:var(--gold-ll);font-size:10px;letter-spacing:0.3em;padding:4px 14px;margin-bottom:14px;}
+.hero h1{font-size:clamp(20px,5vw,32px);color:#f5ead0;letter-spacing:0.1em;font-weight:300;line-height:1.5;margin-bottom:10px;}
+.hero h1 span{color:var(--gold-ll);}
+.hero-sub{font-size:12px;color:#6a5a40;letter-spacing:0.1em;margin-bottom:16px;line-height:1.8;}
+.hero-tags{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-bottom:16px;}
+.hero-tag{font-size:10px;color:var(--gold-dim);border:1px solid var(--gold-dim);padding:3px 9px;letter-spacing:0.05em;}
+.hero-line{width:80px;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);margin:0 auto;}
+
+main{max-width:720px;margin:0 auto;padding:20px 13px 60px;}
+
+/* デモ説明バナー */
+.demo-banner{background:var(--ink);border:1px solid var(--gold-dim);padding:13px 15px;margin-bottom:18px;display:flex;gap:10px;align-items:flex-start;}
+.demo-banner .icon{font-size:20px;flex-shrink:0;}
+.demo-banner p{font-size:11px;color:var(--gold-ll);line-height:1.8;letter-spacing:0.03em;}
+.demo-banner strong{color:var(--gold-ll);}
+
+/* 入力カード */
+.inp-card{background:white;border:1px solid var(--border);border-top:3px solid var(--gold);padding:18px 15px;margin-bottom:20px;}
+.inp-card h2{font-size:11px;color:var(--gold);letter-spacing:0.25em;margin-bottom:5px;padding-bottom:9px;border-bottom:1px solid var(--border);}
+.inp-hint{font-size:11px;color:var(--muted);margin-bottom:13px;line-height:1.6;}
+.inp-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px;}
+.field{display:flex;flex-direction:column;gap:4px;}
+.field label{font-size:10px;color:var(--muted);letter-spacing:0.08em;}
+.field input,.field select{background:var(--paper2);border:1px solid var(--border);color:var(--text);padding:9px 10px;font-size:14px;font-family:inherit;outline:none;-webkit-appearance:none;transition:border-color 0.2s;width:100%;}
+.field input:focus,.field select:focus{border-color:var(--gold);}
+.calc-btn{display:block;width:100%;margin-top:13px;background:var(--ink);color:var(--gold-ll);border:none;padding:14px;font-size:13px;font-family:inherit;letter-spacing:0.2em;cursor:pointer;border-bottom:2px solid var(--gold);}
+
+/* 命式 */
+.result{display:none;}.result.show{display:block;}
+.m-title{text-align:center;padding:12px;background:var(--ink);color:var(--gold-ll);margin-bottom:2px;font-size:11px;letter-spacing:0.18em;border-top:2px solid var(--gold);}
+.m-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;margin-bottom:14px;}
+.pillar{background:white;border:1px solid var(--border);}
+.p-head{background:var(--ink);color:var(--gold-ll);text-align:center;padding:7px 3px;font-size:10px;letter-spacing:0.18em;border-bottom:1px solid var(--gold);}
+.p-desc{background:var(--paper2);padding:4px 5px;font-size:9px;color:var(--muted);text-align:center;border-bottom:1px solid var(--border);line-height:1.4;}
+.p-row{display:flex;flex-direction:column;align-items:center;padding:8px 3px;border-bottom:1px solid var(--border);}
+.p-row:last-child{border-bottom:none;}
+.p-lbl{font-size:9px;color:var(--muted);margin-bottom:2px;}
+.kanji{font-size:clamp(19px,4.2vw,30px);font-weight:700;line-height:1;}
+.p-sub{font-size:9px;color:var(--muted);margin-top:2px;}
+.p-mid{font-size:12px;}
+.gki{color:#2d7a2d;}.ghi{color:#8b2020;}.gts{color:#7a6010;}.gka{color:#4a6080;}.gmi{color:#1a4880;}
+
+/* 結果解説 */
+.stitle{font-size:10px;color:var(--gold);letter-spacing:0.22em;margin:18px 0 9px;padding-left:9px;border-left:2px solid var(--gold);}
+.iblock{background:white;border:1px solid var(--border);padding:13px 15px;margin-bottom:11px;}
+.iblock h3{font-size:10px;color:var(--gold);letter-spacing:0.18em;margin-bottom:9px;padding-bottom:7px;border-bottom:1px solid var(--border);}
+.irow{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;padding:4px 0;border-bottom:1px solid rgba(212,196,160,0.3);}
+.irow:last-child{border-bottom:none;}
+.irow .v{color:var(--gold);font-weight:700;}
+
+/* 五行バー */
+.bal-row{display:flex;gap:5px;margin-bottom:11px;align-items:flex-end;}
+.bal-item{flex:1;text-align:center;}
+.bal-lbl{font-size:17px;font-weight:700;margin-bottom:4px;}
+.bal-bar{height:60px;background:var(--paper2);border:1px solid var(--border);display:flex;align-items:flex-end;overflow:hidden;}
+.bal-fill{width:100%;}
+.bal-cnt{font-size:9px;color:var(--muted);margin-top:3px;}
+
+/* ロックカード */
+.lock-section{position:relative;margin-bottom:14px;}
+.lock-overlay{position:absolute;inset:0;background:rgba(26,20,16,0.88);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:10;padding:16px;}
+.lock-icon{font-size:32px;margin-bottom:10px;}
+.lock-title{font-size:14px;color:var(--gold-ll);letter-spacing:0.1em;margin-bottom:6px;font-weight:700;}
+.lock-desc{font-size:11px;color:#9a8a6a;text-align:center;line-height:1.7;margin-bottom:14px;}
+.lock-btn{background:linear-gradient(135deg,var(--gold-dim),var(--gold-l));color:var(--ink);border:none;padding:10px 22px;font-size:12px;font-family:inherit;cursor:pointer;letter-spacing:0.1em;font-weight:700;}
+.lock-content{filter:blur(3px);pointer-events:none;}
+
+/* ロックコンテンツのダミー */
+.dummy-table{width:100%;border-collapse:collapse;}
+.dummy-table th{background:var(--ink);color:var(--gold-ll);padding:7px 5px;border:1px solid #3a2a10;font-size:10px;}
+.dummy-table td{background:white;padding:7px 5px;text-align:center;border:1px solid var(--border);font-size:11px;}
+.dummy-kanteisho{background:white;border:1px solid var(--border);padding:14px;margin-bottom:8px;}
+.dummy-kanteisho h3{font-size:10px;color:var(--gold);margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--border);}
+.dummy-kanteisho p{font-size:12px;line-height:2;color:var(--text);}
+
+/* プラン紹介 */
+.plans-section{margin-top:28px;}
+.plans-title{text-align:center;margin-bottom:18px;}
+.plans-title h2{font-size:18px;color:var(--ink);letter-spacing:0.1em;margin-bottom:6px;}
+.plans-title p{font-size:12px;color:var(--muted);}
+.plan-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px;}
+.plan-card{background:white;border:1px solid var(--border);overflow:hidden;}
+.plan-card.featured{border-color:var(--gold);border-top:3px solid var(--gold);}
+.plan-head{background:var(--ink);padding:13px 10px;text-align:center;}
+.plan-head.lite{background:#1e1830;}
+.plan-head.std{background:var(--ink);}
+.plan-head.pro{background:#180e10;}
+.plan-name{font-size:11px;color:var(--gold-ll);letter-spacing:0.15em;margin-bottom:4px;}
+.plan-price{font-size:20px;font-weight:700;color:#f5ead0;}
+.plan-price span{font-size:11px;font-weight:400;color:#6a5a40;}
+.plan-body{padding:12px 10px;}
+.plan-target{font-size:10px;color:var(--gold);letter-spacing:0.08em;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--border);}
+.plan-feat{font-size:10px;line-height:1.9;color:var(--text);}
+.plan-feat li{list-style:none;padding-left:14px;position:relative;}
+.plan-feat li::before{content:'✓';position:absolute;left:0;color:var(--ki);}
+.plan-feat li.lock{color:var(--muted);}
+.plan-feat li.lock::before{content:'─';color:var(--border);}
+
+/* CTAボタン */
+.cta-section{text-align:center;background:var(--ink);padding:28px 18px;margin:0 -13px;}
+.cta-section h2{font-size:16px;color:var(--gold-ll);letter-spacing:0.1em;margin-bottom:8px;font-weight:300;}
+.cta-section p{font-size:11px;color:#6a5a40;margin-bottom:18px;line-height:1.8;}
+.cta-btn{display:inline-block;background:linear-gradient(135deg,var(--gold-dim),var(--gold-l));color:var(--ink);border:none;padding:14px 36px;font-size:14px;font-family:inherit;cursor:pointer;letter-spacing:0.15em;font-weight:700;text-decoration:none;margin-bottom:8px;}
+.cta-btn:hover{opacity:0.9;}
+.cta-sub{font-size:10px;color:#5a4a30;margin-top:8px;}
+
+/* 比較表 */
+.compare-section{margin-top:28px;}
+.compare-section h2{font-size:15px;color:var(--ink);letter-spacing:0.1em;margin-bottom:14px;text-align:center;}
+.compare-tbl{width:100%;border-collapse:collapse;font-size:11px;margin-bottom:20px;}
+.compare-tbl th{background:var(--ink);color:var(--gold-ll);padding:8px 6px;text-align:center;border:1px solid #3a2a10;font-size:10px;font-weight:400;letter-spacing:0.07em;}
+.compare-tbl td{background:white;padding:8px 6px;text-align:center;border:1px solid var(--border);}
+.compare-tbl td:first-child{text-align:left;color:var(--text);font-size:11px;}
+.compare-tbl .ok{color:var(--ki);font-weight:700;}
+.compare-tbl .ng{color:var(--border);}
+
+/* FAQ */
+.faq-section{margin-top:24px;}
+.faq-section h2{font-size:15px;color:var(--ink);letter-spacing:0.1em;margin-bottom:14px;text-align:center;}
+.faq-item{background:white;border:1px solid var(--border);margin-bottom:8px;}
+.faq-q{padding:12px 14px;font-size:12px;font-weight:700;color:var(--text);cursor:pointer;display:flex;justify-content:space-between;align-items:center;}
+.faq-q:hover{background:var(--paper2);}
+.faq-q .faq-icon{color:var(--gold);font-size:14px;transition:transform 0.2s;}
+.faq-q.open .faq-icon{transform:rotate(45deg);}
+.faq-a{display:none;padding:0 14px 12px;font-size:12px;line-height:1.9;color:var(--muted);border-top:1px solid var(--border);}
+.faq-a.show{display:block;}
+
+.footer{text-align:center;padding:24px 15px;color:var(--muted);font-size:10px;line-height:1.8;}
+.watermark{position:fixed;bottom:8px;right:8px;font-size:9px;color:rgba(0,0,0,0.12);z-index:100;pointer-events:none;}
+</style>
+</head>
+<body>
+
+<div class="ld-overlay" id="ldOverlay">
+  <div class="ld-ring"><div class="ld-kanji" id="ldKanji">☯</div></div>
+  <div class="ld-text">鑑定中...</div>
+</div>
+
+<!-- ヒーロー -->
+<div class="hero">
+  <div class="demo-badge">FREE DEMO · 無料体験版</div>
+  <h1>四柱推命<br><span>命式表 自動生成ツール</span></h1>
+  <p class="hero-sub">生年月日を入力するだけで命式表を自動算出<br>スマートフォン対応 ／ インストール不要</p>
+  <div class="hero-tags">
+    <span class="hero-tag">スマホ対応</span>
+    <span class="hero-tag">インストール不要</span>
+    <span class="hero-tag">複数の流派に対応</span>
+    <span class="hero-tag">用語解説付き</span>
+  </div>
+  <div class="hero-line"></div>
+</div>
+
+<main>
+  <!-- デモ説明 -->
+  <div class="demo-banner">
+    <div class="icon">🔍</div>
+    <p>これは<strong>無料体験版</strong>です。命式表・五行バランスを実際に体験できます。<br>大運・年運・月運・鑑定書・AIプロンプトなどの全機能はCoconalaでご購入いただけます。</p>
+  </div>
+
+  <!-- 入力 -->
+  <div class="inp-card">
+    <h2>▷ 生年月日を入力してください</h2>
+    <p class="inp-hint">実際のツールと同じ計算エンジンを使用しています。あなたの命式を今すぐ確認してみましょう。</p>
+    <div class="inp-grid">
+      <div class="field"><label>生年月日</label><input type="date" id="bd" value="1990-05-15"></div>
+      <div class="field"><label>生まれた時刻（不明なら12:00）</label><input type="time" id="bt" value="10:30"></div>
+    </div>
+    <div class="inp-grid" style="margin-top:10px">
+      <div class="field"><label>性別</label><select id="gd"><option value="male">男性</option><option value="female">女性</option></select></div>
+      <div class="field"><label>蔵干流派</label><select id="sc"><option value="c">中国式（鳥海流）</option><option value="t">泰山式</option></select></div>
+    </div>
+    <button class="calc-btn" onclick="calc()">✦ 命式を算出する（無料）</button>
+  </div>
+
+  <!-- 結果 -->
+  <div class="result" id="result">
+
+    <!-- 命式表（無料） -->
+    <div class="m-title" id="mTitle"></div>
+    <div class="m-grid" id="mGrid"></div>
+
+    <!-- 五行バランス（無料） -->
+    <div class="stitle">五行バランス（無料体験）</div>
+    <div class="iblock">
+      <h3>あなたの命式の五行</h3>
+      <div class="bal-row" id="balRow"></div>
+      <div id="balInfo"></div>
+    </div>
+
+    <!-- 基本情報（無料） -->
+    <div class="stitle">基本情報（無料体験）</div>
+    <div class="iblock" id="basicInfo"></div>
+
+    <!-- ここから有料ゾーン -->
+    <div class="stitle">大運・年運・月運（購入後に利用可能）</div>
+    <div class="lock-section">
+      <div class="lock-overlay">
+        <div class="lock-icon">🔒</div>
+        <div class="lock-title">スタンダード版・プロ版で利用可能</div>
+        <div class="lock-desc">大運表（10年ごとの流れ）<br>年運表（直近5〜7年）<br>月運表（直近12ヶ月）<br>各運期の意味とアドバイス</div>
+        <button class="lock-btn" onclick="scrollToPlan()">プランを確認する →</button>
+      </div>
+      <div class="lock-content">
+        <table class="dummy-table">
+          <tr><th>年齢</th><th>西暦〜</th><th>天干</th><th>地支</th><th>通変星</th><th>十二運</th></tr>
+          <tr><td>3〜12歳</td><td>1993年〜</td><td>丙</td><td>子</td><td>偏財</td><td>沐浴</td></tr>
+          <tr><td>13〜22歳</td><td>2003年〜</td><td>丁</td><td>丑</td><td>正財</td><td>冠帯</td></tr>
+          <tr><td>23〜32歳</td><td>2013年〜</td><td>戊</td><td>寅</td><td>偏官</td><td>建禄</td></tr>
+          <tr style="background:#fdf5e0"><td>33〜42歳 ◀現在</td><td>2023年〜</td><td>己</td><td>卯</td><td>正官</td><td>帝旺</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="stitle">鑑定書（購入後に利用可能）</div>
+    <div class="lock-section">
+      <div class="lock-overlay">
+        <div class="lock-icon">🔒</div>
+        <div class="lock-title">全プランで利用可能</div>
+        <div class="lock-desc">日主別の詳細な鑑定文<br>気質・適職・健康・五行アドバイス<br>PDF出力でお客様への提出も可能</div>
+        <button class="lock-btn" onclick="scrollToPlan()">プランを確認する →</button>
+      </div>
+      <div class="lock-content">
+        <div class="dummy-kanteisho"><h3>気質・本性</h3><p>大木のような揺るぎない意志と誠実さを持ちます。リーダーシップに優れ、義理と人情を何より大切にします。一度決めたことは曲げない頑固さもありますが、それが深い信頼感につながります。</p></div>
+        <div class="dummy-kanteisho"><h3>適職・仕事運</h3><p>教育・医療・建築・管理職など、人を育て社会に貢献する職種に向いています。組織のリーダーとして、または専門職として力を発揮します。</p></div>
+      </div>
+    </div>
+
+    <div class="stitle">✦ AIプロンプト生成（スタンダード・プロ版）</div>
+    <div class="lock-section">
+      <div class="lock-overlay">
+        <div class="lock-icon">🔒</div>
+        <div class="lock-title">スタンダード版・プロ版で利用可能</div>
+        <div class="lock-desc">命式データを自動でプロンプト化<br>ChatGPT・Claude・Geminiに貼るだけ<br>詳しい鑑定書が瞬時に生成</div>
+        <button class="lock-btn" onclick="scrollToPlan()">プランを確認する →</button>
+      </div>
+      <div class="lock-content" style="background:var(--paper2);border:1px solid var(--border);padding:12px;font-size:11px;line-height:1.8;color:var(--muted)">
+        あなたは四柱推命の専門家です。以下の命式データをもとに、命式全体から性格・才能・人生の流れを総合的に鑑定してください。<br><br>
+        【命式データ】<br>
+        生年月日：1990年5月15日生まれ（男性）<br>
+        日主：甲（木・陽）<br>
+        命式：年柱【甲午】通変星：比肩　月柱【辛巳】通変星：正官...
+      </div>
+    </div>
+
+    <!-- CTA -->
+    <div class="cta-section" id="planSection">
+      <h2>✦ 購入して全機能を使う</h2>
+      <p>スマホ完結・インストール不要<br>Coconalaからご購入いただけます</p>
+      <!-- ここにCoconalaのURLを入れてください -->
+      <a href="https://coconala.com" target="_blank" class="cta-btn">Coconalaで購入する →</a>
+      <div class="cta-sub">※ 購入後にURLをお送りします</div>
+    </div>
+
+  </div><!-- /result -->
+
+  <!-- プラン比較 -->
+  <div class="plans-section" id="plans">
+    <div class="plans-title">
+      <h2>プランを選ぶ</h2>
+      <p>目的や用途に合わせて3つのプランからお選びください</p>
+    </div>
+
+    <div class="plan-cards">
+      <div class="plan-card">
+        <div class="plan-head lite">
+          <div class="plan-name">LITE</div>
+          <div class="plan-price">2,980<span>円</span></div>
+        </div>
+        <div class="plan-body">
+          <div class="plan-target">初心者・学習者向け</div>
+          <ul class="plan-feat">
+            <li>命式表（四柱）</li>
+            <li>用語解説・学習機能</li>
+            <li>通変星・十二運の解説</li>
+            <li>五行バランス</li>
+            <li>鑑定書（自動生成）</li>
+            <li>PDF出力</li>
+            <li class="lock">大運・年運・月運</li>
+            <li class="lock">AIプロンプト</li>
+            <li class="lock">相性診断</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="plan-card featured">
+        <div class="plan-head std">
+          <div class="plan-name">STANDARD ★人気</div>
+          <div class="plan-price">4,980<span>円</span></div>
+        </div>
+        <div class="plan-body">
+          <div class="plan-target">中級者・副業志望向け</div>
+          <ul class="plan-feat">
+            <li>ライト版の全機能</li>
+            <li>大運表（10年）</li>
+            <li>年運表（直近5年）</li>
+            <li>月運表（12ヶ月）</li>
+            <li>運期ごとのアドバイス</li>
+            <li>AIプロンプト（6テーマ）</li>
+            <li class="lock">相性診断</li>
+            <li class="lock">日運表</li>
+            <li class="lock">お客様管理</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="plan-card">
+        <div class="plan-head pro">
+          <div class="plan-name">PRO</div>
+          <div class="plan-price">7,980<span>円</span></div>
+        </div>
+        <div class="plan-body">
+          <div class="plan-target">占い師・鑑定師向け</div>
+          <ul class="plan-feat">
+            <li>スタンダードの全機能</li>
+            <li>お客様管理（50名）</li>
+            <li>鑑定書PDF（名前入り）</li>
+            <li>相性診断</li>
+            <li>干支カレンダー</li>
+            <li>日運表（14日間）</li>
+            <li>AIプロンプト（8テーマ）</li>
+            <li>出張鑑定で即使える</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 比較表 -->
+    <div class="compare-section">
+      <h2>機能比較表</h2>
+      <table class="compare-tbl">
+        <tr><th>機能</th><th>ライト</th><th>スタンダード</th><th>プロ</th></tr>
+        <tr><td>命式表（四柱）</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td></tr>
+        <tr><td>用語解説・学習</td><td class="ok">✓ 詳細</td><td class="ok">✓</td><td class="ng">─</td></tr>
+        <tr><td>五行バランス</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td></tr>
+        <tr><td>鑑定書・PDF出力</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓ 名前入り</td></tr>
+        <tr><td>大運・年運・月運</td><td class="ng">─</td><td class="ok">✓ 解説付き</td><td class="ok">✓</td></tr>
+        <tr><td>AIプロンプト生成</td><td class="ng">─</td><td class="ok">✓ 6テーマ</td><td class="ok">✓ 8テーマ</td></tr>
+        <tr><td>相性診断</td><td class="ng">─</td><td class="ng">─</td><td class="ok">✓</td></tr>
+        <tr><td>日運表（14日）</td><td class="ng">─</td><td class="ng">─</td><td class="ok">✓</td></tr>
+        <tr><td>お客様管理</td><td class="ng">─</td><td class="ng">─</td><td class="ok">✓ 50名</td></tr>
+        <tr><td>スマホ対応</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td></tr>
+        <tr><td>インストール不要</td><td class="ok">✓</td><td class="ok">✓</td><td class="ok">✓</td></tr>
+      </table>
+    </div>
+
+    <!-- 他との違い -->
+    <div class="iblock" style="border-left:4px solid var(--gold);margin-bottom:18px">
+      <h3>他のツールとの違い</h3>
+      <div style="font-size:12px;line-height:2;color:var(--text)">
+        <div style="margin-bottom:6px">❌ 多くの競合ツール：<span style="color:var(--muted)">Excelが必要・PCのみ・インストール設定が面倒</span></div>
+        <div>✅ このツール：<strong style="color:var(--gold)">スマホだけで完結・インストール不要・ブラウザで開くだけ</strong></div>
+      </div>
+    </div>
+
+    <!-- CTA -->
+    <div class="cta-section">
+      <h2>✦ Coconalaで購入する</h2>
+      <p>購入後すぐにURLをお送りします<br>スマホ・PC どちらでもすぐ使えます</p>
+      <a href="https://coconala.com" target="_blank" class="cta-btn">Coconalaのサービスページへ →</a>
+      <div class="cta-sub">ご不明な点はCoconalaのメッセージからお気軽にどうぞ</div>
+    </div>
+
+    <!-- FAQ -->
+    <div class="faq-section">
+      <h2>よくある質問</h2>
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(0)"><span>スマートフォンで使えますか？</span><span class="faq-icon">＋</span></div>
+        <div class="faq-a" id="faq0">はい、iOS・Androidどちらのスマートフォンでもご利用いただけます。ブラウザ（Safari / Chrome）で開くだけで使用できます。Excelや特別なアプリは不要です。</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(1)"><span>購入後どのように使いますか？</span><span class="faq-icon">＋</span></div>
+        <div class="faq-a" id="faq1">ご購入後、CoconalaのメッセージでURLをお送りします。そのURLをブラウザで開くだけでご利用いただけます。インストールは不要です。</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(2)"><span>蔵干の流派は選べますか？</span><span class="faq-icon">＋</span></div>
+        <div class="faq-a" id="faq2">はい、中国式（鳥海流）と泰山式（黒川式）から選択できます。どちらの流派をお使いの方にも対応しています。</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(3)"><span>計算結果は正確ですか？</span><span class="faq-icon">＋</span></div>
+        <div class="faq-a" id="faq3">一般的な四柱推命の計算アルゴリズムに基づいて算出しています。ただし四柱推命は流派によって計算方法が異なる場合があります。計算結果は参考値としてご活用ください。</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(4)"><span>後からプランのアップグレードはできますか？</span><span class="faq-icon">＋</span></div>
+        <div class="faq-a" id="faq4">はい、差額でのアップグレードに対応できる場合があります。ご希望の際はCoconalaのメッセージよりご相談ください。</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q" onclick="toggleFaq(5)"><span>AIプロンプト機能とは何ですか？</span><span class="faq-icon">＋</span></div>
+        <div class="faq-a" id="faq5">命式データを自動でChatGPT・Claude・Gemini向けのプロンプトに変換する機能です。コピーしてAIに貼り付けるだけで、詳しい鑑定書が生成されます。APIキーは不要です。</div>
+      </div>
+    </div>
+
+  </div><!-- /plans-section -->
+
+</main>
+
+<div class="watermark">四柱推命ツール · Demo</div>
+<div class="footer">
+  本デモは四柱推命ツールの体験版です。全機能はCoconalaでご購入いただけます。<br>
+  計算結果は参考値です。流派によって異なる場合があります。<br>
+  © 四柱推命ツール
+</div>
+
+<script>
+var KAN=['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'];
+var SHI=['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
+var GK=['木','木','火','火','土','土','金','金','水','水'];
+var GS=['水','土','木','木','土','火','火','土','金','金','土','水'];
+var IK=['陽','陰','陽','陰','陽','陰','陽','陰','陽','陰'];
+var GCOL={木:'#2d7a2d',火:'#8b2020',土:'#7a6010',金:'#4a6080',水:'#1a4880'};
+var GCC={木:'gki',火:'ghi',土:'gts',金:'gka',水:'gmi'};
+var ZOKAN={子:['壬'],丑:['己','癸','辛'],寅:['甲','丙','戊'],卯:['乙'],辰:['戊','乙','癸'],巳:['丙','庚','戊'],午:['丁','己'],未:['己','丁','乙'],申:['庚','壬','戊'],酉:['辛'],戌:['戊','辛','丁'],亥:['壬','甲']};
+var JUNIIN=['長生','沐浴','冠帯','建禄','帝旺','衰','病','死','墓','絶','胎','養'];
+var JSTART={甲:2,乙:8,丙:5,丁:11,戊:5,己:11,庚:8,辛:2,壬:11,癸:5};
+var TSUUHEN=['比肩','劫財','食神','傷官','偏財','正財','偏官','正官','偏印','印綬'];
+var TENYI={甲:'丑未',乙:'子申',丙:'亥酉',丁:'亥酉',戊:'丑未',己:'子申',庚:'丑未',辛:'寅午',壬:'卯巳',癸:'卯巳'};
+var BUNSH={甲:'巳',乙:'午',丙:'申',丁:'酉',戊:'申',己:'酉',庚:'亥',辛:'子',壬:'寅',癸:'卯'};
+var TS_SHORT={比肩:'自立・独立',劫財:'競争・向上',食神:'才能・表現',傷官:'才気・変革',偏財:'財運・社交',正財:'堅実な財運',偏官:'行動力・勝負',正官:'社会的評価',偏印:'直感・学習',印綬:'知性・慈愛'};
+
+var R=null;
+var KANJI_CYC=['☯','甲','子','乙','丑','丙','寅','丁','卯','戊','辰'];
+var ldTimer=null;
+
+function showLoading(){
+  var ol=document.getElementById('ldOverlay');ol.classList.add('show');
+  var i=0;ldTimer=setInterval(function(){document.getElementById('ldKanji').textContent=KANJI_CYC[i++%KANJI_CYC.length];},200);
+}
+function hideLoading(){clearInterval(ldTimer);document.getElementById('ldOverlay').classList.remove('show');}
+
+function yks(y){var k=(y-4+1000)%10,s=(y-4+1200)%12;return{k:KAN[k],s:SHI[s],ki:k,si:s};}
+function mks(y,m){var si=(m+1)%12,yk=(y-4+1000)%10,kb=[2,4,6,8,0][yk%5],ki=(kb+m-1+10)%10;return{k:KAN[ki],s:SHI[si],ki:ki,si:si};}
+function dks(y,m,d){var b=new Date(2000,0,1),t=new Date(y,m-1,d),df=Math.round((t-b)/86400000),ki=((df+6)%10+10)%10,si=((df+4)%12+12)%12;return{k:KAN[ki],s:SHI[si],ki:ki,si:si};}
+function hks(dki,h){var si=Math.floor((h+1)/2)%12,kb=[0,2,4,6,8][dki%5],ki=(kb+si)%10;return{k:KAN[ki],s:SHI[si],ki:ki,si:si};}
+function tsv(dki,ki){return TSUUHEN[(ki-dki+10)%10];}
+function juv(dki,si){return JUNIIN[(si-(JSTART[KAN[dki]]||0)+12)%12];}
+function gogyo(ps){var c={木:0,火:0,土:0,金:0,水:0};ps.forEach(function(p){c[GK[p.ki]]++;c[GS[p.si]]++;});return c;}
+function gc(ki){return GCC[GK[ki]]||'gmi';}
+function gs(si){return GCC[GS[si]]||'gmi';}
+
+function calc(){
+  var bv=document.getElementById('bd').value,g=document.getElementById('gd').value;
+  if(!bv){alert('生年月日を入力してください');return;}
+  var tv=document.getElementById('bt').value||'12:00';
+  var arr=bv.split('-'),y=+arr[0],m=+arr[1],d=+arr[2],h=+tv.split(':')[0];
+  showLoading();
+  setTimeout(function(){
+    var yp=yks(y),mp=mks(y,m),dp=dks(y,m,d),hp=hks(dp.ki,h);
+    var ps=[yp,mp,dp,hp];
+    R={y:y,m:m,d:d,g:g,ps:ps,dp:dp,dki:dp.ki,yp:yp,
+      ts:ps.map(function(p){return tsv(dp.ki,p.ki);}),
+      js:ps.map(function(p){return juv(dp.ki,p.si);}),
+      gv:gogyo(ps)};
+    renderResult();
+    document.getElementById('result').classList.add('show');
+    setTimeout(function(){document.getElementById('result').scrollIntoView({behavior:'smooth',block:'start'});},100);
+    hideLoading();
+  },600);
+}
+
+function renderResult(){
+  var names=['年柱','月柱','日柱','時柱'];
+  var descs=['先祖・社会との関係','親・青年期の環境','あなた自身★','晩年・子どもとの関係'];
+  var dk=KAN[R.dki],dg=GK[R.dki];
+
+  // タイトル
+  document.getElementById('mTitle').textContent=R.y+'年'+R.m+'月'+R.d+'日生 '+(R.g==='male'?'男命':'女命')+' ─ 命式表';
+
+  // 命式グリッド
+  var h='';
+  R.ps.forEach(function(p,i){
+    var zk=(ZOKAN[p.s]||[]).join('・');
+    var isDayPillar=(p===R.dp);
+    h+='<div class="pillar">';
+    h+='<div class="p-head">'+names[i]+'</div>';
+    h+='<div class="p-desc">'+descs[i]+'</div>';
+    h+='<div class="p-row"><div class="p-lbl">天干</div><div class="kanji '+gc(p.ki)+'">'+p.k+'</div><div class="p-sub">'+GK[p.ki]+'・'+IK[p.ki]+'</div></div>';
+    h+='<div class="p-row"><div class="p-lbl">通変星</div><div class="p-mid">'+(isDayPillar?'─日主─':R.ts[i])+'</div>';
+    if(!isDayPillar&&TS_SHORT[R.ts[i]]){h+='<div style="font-size:9px;color:var(--muted);margin-top:2px">'+TS_SHORT[R.ts[i]]+'</div>';}
+    h+='</div>';
+    h+='<div class="p-row"><div class="p-lbl">地支</div><div class="kanji '+gs(p.si)+'">'+p.s+'</div><div class="p-sub">'+GS[p.si]+'</div></div>';
+    h+='<div class="p-row"><div class="p-lbl">十二運</div><div class="p-mid" style="font-size:11px">'+R.js[i]+'</div></div>';
+    h+='<div class="p-row"><div class="p-lbl">蔵干</div><div style="font-size:10px">'+(zk||'─')+'</div></div>';
+    h+='</div>';
+  });
+  document.getElementById('mGrid').innerHTML=h;
+
+  // 五行バランス
+  var g=R.gv,total=0;
+  Object.keys(g).forEach(function(k){total+=g[k];});
+  var br='';
+  ['木','火','土','金','水'].forEach(function(e){
+    var pct=Math.round(g[e]/total*100);
+    br+='<div class="bal-item"><div class="bal-lbl '+GCC[e]+'">'+e+'</div><div class="bal-bar"><div class="bal-fill" style="height:'+pct+'%;background:'+GCOL[e]+'99"></div></div><div class="bal-cnt">'+g[e]+'個 '+pct+'%</div></div>';
+  });
+  document.getElementById('balRow').innerHTML=br;
+
+  var sortedG=Object.keys(g).sort(function(a,b){return g[b]-g[a];});
+  var str=sortedG[0],wk=sortedG[sortedG.length-1];
+  var bi='<div class="irow"><span>日主の五行</span><span class="v '+GCC[dg]+'">'+dg+'</span></div>';
+  bi+='<div class="irow"><span>最も多い五行</span><span class="v '+GCC[str]+'">'+str+'（'+g[str]+'個）</span></div>';
+  bi+='<div class="irow"><span>最も少ない五行</span><span class="v '+GCC[wk]+'">'+wk+'（'+g[wk]+'個）</span></div>';
+  bi+='<div class="irow"><span>身強・身弱</span><span class="v">'+(g[dg]>=3?'身強（エネルギー強め）':'身弱（エネルギー弱め）')+'</span></div>';
+  document.getElementById('balInfo').innerHTML=bi;
+
+  // 基本情報
+  var shis=R.ps.map(function(p){return p.s;}).join(''),cks=[];
+  [['子','午','子午冲'],['卯','酉','卯酉冲'],['寅','申','寅申冲'],['亥','巳','亥巳冲']].forEach(function(x){if(shis.indexOf(x[0])>=0&&shis.indexOf(x[1])>=0)cks.push(x[2]);});
+  [['子申辰','水の三合会局'],['寅午戌','火の三合会局'],['巳酉丑','金の三合会局'],['亥卯未','木の三合会局']].forEach(function(x){if(x[0].split('').filter(function(c){return shis.indexOf(c)>=0;}).length>=3)cks.push(x[1]);});
+  var ty=new Date().getFullYear(),yk=yks(ty);
+  var bi2='<h3>日主・守護星・今年の運気</h3>';
+  bi2+='<div class="irow"><span>日主（あなた）</span><span class="v '+gc(R.dki)+'">'+dk+'（'+dg+'・'+IK[R.dki]+'）</span></div>';
+  bi2+='<div class="irow"><span>天乙貴人</span><span class="v">'+(TENYI[dk]||'─')+'</span></div>';
+  bi2+='<div class="irow"><span>文昌貴人</span><span class="v">'+(BUNSH[dk]||'─')+'</span></div>';
+  if(cks.length){bi2+='<div class="irow"><span>合・冲</span><span class="v">'+cks.join('・')+'</span></div>';}
+  bi2+='<div class="irow"><span>今年（'+ty+'年）の通変星</span><span class="v">'+tsv(R.dki,yk.ki)+'</span></div>';
+  bi2+='<div class="irow"><span>今年の十二運</span><span class="v">'+juv(R.dki,yk.si)+'</span></div>';
+  document.getElementById('basicInfo').innerHTML=bi2;
+}
+
+function scrollToPlan(){
+  document.getElementById('plans').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function toggleFaq(i){
+  var a=document.getElementById('faq'+i);
+  var q=a.previousElementSibling;
+  var isOpen=a.classList.contains('show');
+  a.classList.toggle('show',!isOpen);
+  q.classList.toggle('open',!isOpen);
+}
+
+// 初期表示
+window.addEventListener('load',function(){setTimeout(calc,300);});
+</script>
+</body>
+</html>
